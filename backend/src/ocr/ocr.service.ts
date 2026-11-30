@@ -35,11 +35,18 @@ export class OcrService {
       throw new BadRequestException('Ảnh hóa đơn không hợp lệ.');
     }
 
-    const models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+    const models = [
+      'gemini-3.5-flash-lite',
+      'gemini-flash-lite-latest',
+      'gemini-2.5-flash-lite',
+      'gemini-2.5-flash',
+    ];
     let lastMessage = 'Không thể phân tích hóa đơn bằng Gemini.';
 
     for (const model of models) {
       try {
+        const abortController = new AbortController();
+        const timeout = setTimeout(() => abortController.abort(), 55_000);
         const response = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
           {
@@ -49,8 +56,9 @@ export class OcrService {
               contents: [{ parts: [{ text: RECEIPT_PROMPT }, { inlineData: { mimeType, data: base64Data } }] }],
               generationConfig: { temperature: 0.1, maxOutputTokens: 2048 },
             }),
+            signal: abortController.signal,
           },
-        );
+        ).finally(() => clearTimeout(timeout));
 
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) {

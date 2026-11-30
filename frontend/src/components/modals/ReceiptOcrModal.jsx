@@ -91,7 +91,12 @@ export default function ReceiptOcrModal({ isOpen, onClose, onApplyData }) {
       setResult(extractedData);
     } catch (err) {
       console.error('Lỗi khi quét OCR:', err);
-      setScanError(err.message || 'Không thể bóc tách dữ liệu từ hóa đơn này.');
+      const backendMessage = err.response?.data?.message;
+      setScanError(
+        (Array.isArray(backendMessage) ? backendMessage.join(', ') : backendMessage)
+        || err.message
+        || 'Không thể bóc tách dữ liệu từ hóa đơn này.',
+      );
     } finally {
       setIsScanning(false);
       setScanProgress(100);
