@@ -12,6 +12,7 @@ import * as express from 'express';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
+import { PrismaExceptionFilter } from './prisma-exception.filter';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -23,11 +24,14 @@ async function bootstrap() {
   // Bật validation pipe toàn cục (dùng class-validator để validate DTO)
   app.useGlobalPipes(
     new ValidationPipe({
-      whitelist: true,       // Loại bỏ các field không được khai báo trong DTO
-      forbidNonWhitelisted: false, // Không throw lỗi khi có field lạ (chỉ bỏ qua)
-      transform: true,       // Tự động chuyển kiểu dữ liệu (string -> number, etc.)
+      whitelist: true,
+      forbidNonWhitelisted: false,
+      transform: true,
     }),
   );
+
+  // Bắt lỗi database Neon suspend (P1001) → trả 503 thay vì crash
+  app.useGlobalFilters(new PrismaExceptionFilter());
 
   // Bật CORS — chỉ cho phép các origin rõ ràng (whitelist)
   app.enableCors({

@@ -13,6 +13,10 @@ export class RegisterDto {
   fullName: string;
 
   @IsOptional()
-  @IsEnum(UserRole, { message: 'Vai trò không hợp lệ' })
+  @IsString()
+  phone?: string;
+
+  @IsOptional()
+  @IsEnum(UserRole, { message: 'Vai trò không hợp lệ (OWNER | ADMIN | WORKER)' })
   role?: UserRole;
 }

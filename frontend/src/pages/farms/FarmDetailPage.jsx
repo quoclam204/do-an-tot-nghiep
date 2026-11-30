@@ -997,18 +997,11 @@ export default function FarmDetailPage() {
 
                       {parsedPlotArea > 0 && (
                         <div className={`area-helper-hint ${isExceeding ? "warning" : ""}`}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                            {isExceeding ? <IconAlertCircle size={14} strokeWidth={2.2} /> : <IconInfo size={14} strokeWidth={2.2} />}
-                            <span>{isExceeding ? "Cảnh báo:" : "Tương đương:"}</span>
-                          </span>
-                          <strong>
-                            {plotForm.unit === "ha"
-                              ? `${plotForm.area} ha = ${new Intl.NumberFormat("vi-VN").format(Math.round(parsedPlotArea * 10000))} m²`
-                              : `${new Intl.NumberFormat("vi-VN").format(Math.round(parsedPlotArea))} m² = ${(parsedPlotArea / 10000).toFixed(4)} ha`}
-                          </strong>
-                          {isExceeding && (
-                            <span>— Vượt quá mức còn trống của nông hộ ({availableForPlot.toFixed(2)} ha)!</span>
-                          )}
+                          {isExceeding ? <IconAlertCircle size={14} strokeWidth={2.2} /> : <IconInfo size={14} strokeWidth={2.2} />}
+                          {plotForm.unit === "ha"
+                            ? `${plotForm.area} ha ≈ ${new Intl.NumberFormat("vi-VN").format(Math.round(parsedPlotArea * 10000))} m²`
+                            : `${new Intl.NumberFormat("vi-VN").format(Math.round(parsedPlotArea))} m² ≈ ${(parsedPlotArea / 10000).toFixed(2)} ha`}
+                          {isExceeding && ` — Vượt mức còn trống (${availableForPlot.toFixed(2)} ha)`}
                         </div>
                       )}
                     </div>

@@ -61,6 +61,18 @@ const getFarmImage = (farm) => {
   return stored[farm.id] || stored[farm.name] || DEFAULT_FARM_IMAGE;
 };
 
+/** Chuẩn hóa địa chỉ cũ: "Hiệp Thạnh (xã), Lâm Đồng" → "Xã Hiệp Thạnh, Lâm Đồng" */
+const normalizeLocation = (loc) => {
+  if (!loc) return "";
+  if (/^Tọa độ GPS\s*\([\d.,\s]+\)$/.test(loc.trim())) return "";
+  const match = loc.match(/^(.+?)\s*\((xã|phường|thị trấn|thôn|ấp)\),?\s*(.*)$/i);
+  if (match) {
+    const prefix = match[2].charAt(0).toUpperCase() + match[2].slice(1).toLowerCase();
+    return `${prefix} ${match[1].trim()}${match[3] ? ", " + match[3].trim() : ""}`;
+  }
+  return loc;
+};
+
 export default function FarmsPage() {
   const [farms, setFarms] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -109,39 +121,72 @@ export default function FarmsPage() {
       async (pos) => {
         const { latitude, longitude } = pos.coords;
         try {
-          // Sử dụng dịch vụ Reverse Geocoding miễn phí OpenStreetMap để lấy tên địa danh tiếng Việt
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=14&addressdetails=1&accept-language=vi`
-          );
-          if (res.ok) {
-            const data = await res.json();
-            if (data && data.address) {
-              const addr = data.address;
-              const villageOrSuburb = addr.village || addr.suburb || addr.quarter || addr.town || addr.commune || "";
-              const district = addr.district || addr.county || addr.city_district || "";
-              const stateOrCity = addr.state || addr.city || "";
-              const parts = [villageOrSuburb, district, stateOrCity].filter(Boolean);
+          // Gọi song song cả 2 API, lấy kết quả nào về trước
+          const [resBDC, resNom] = await Promise.allSettled([
+            fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=vi`),
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=14&addressdetails=1&accept-language=vi`,
+              { headers: { "User-Agent": "DalatAgri/1.0" } }),
+          ]);
 
-              if (parts.length > 0) {
-                setForm((prev) => ({ ...prev, location: parts.join(", ") }));
-                return;
-              } else if (data.display_name) {
-                const shortName = data.display_name.split(",").slice(0, 3).join(",").trim();
-                setForm((prev) => ({ ...prev, location: shortName }));
+          // Ưu tiên BigDataCloud
+          if (resBDC.status === "fulfilled" && resBDC.value.ok) {
+            const data = await resBDC.value.json();
+            const levels = data.localityInfo?.administrative || [];
+            const xaObj   = levels.find((l) => l.adminLevel === 8 || l.adminLevel === 7);
+            const huyenObj = levels.find((l) => l.adminLevel === 6);
+            const tinh    = levels.find((l) => l.adminLevel === 4)?.name || data.principalSubdivision || "";
+
+            // Thêm tiền tố đúng loại đơn vị hành chính
+            const formatDonVi = (obj) => {
+              if (!obj?.name) return "";
+              const name = obj.name;
+              const type = (obj.description || obj.type || "").toLowerCase();
+              if (type.includes("ward") || type.includes("phường")) return `Phường ${name}`;
+              if (type.includes("town") || type.includes("thị trấn")) return `Thị trấn ${name}`;
+              if (type.includes("commune") || type.includes("village") || type.includes("xã")) return `Xã ${name}`;
+              // Không xác định được loại — kiểm tra tên có sẵn tiền tố chưa
+              if (/^(xã|phường|thị trấn|thôn|ấp)\s/i.test(name)) return name;
+              return `Xã ${name}`; // mặc định xã cho vùng nông thôn
+            };
+
+            const donViStr = xaObj ? formatDonVi(xaObj) : huyenObj?.name || "";
+            const location = donViStr && tinh ? `${donViStr}, ${tinh}` : tinh || data.locality || "";
+            if (location) {
+              setForm((prev) => ({ ...prev, location }));
+              setLocating(false);
+              return;
+            }
+          }
+
+          // Fallback: Nominatim
+          if (resNom.status === "fulfilled" && resNom.value.ok) {
+            const data = await resNom.value.json();
+            if (data?.address) {
+              const addr = data.address;
+              const tinh = addr.state || addr.city || addr.province || "";
+              // Nominatim trả về loại rõ ràng qua key
+              const donViStr = addr.suburb    ? `Phường ${addr.suburb}`
+                : addr.quarter   ? `Phường ${addr.quarter}`
+                : addr.town      ? `Thị trấn ${addr.town}`
+                : addr.village   ? `Xã ${addr.village}`
+                : addr.commune   ? `Xã ${addr.commune}`
+                : addr.hamlet    ? `Thôn ${addr.hamlet}`
+                : "";
+              const location = donViStr && tinh ? `${donViStr}, ${tinh}` : tinh || "";
+              if (location) {
+                setForm((prev) => ({ ...prev, location }));
+                setLocating(false);
                 return;
               }
             }
           }
-          setForm((prev) => ({
-            ...prev,
-            location: `Tọa độ GPS (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`,
-          }));
+
+          setForm((prev) => ({ ...prev, location: "" }));
+          showToast("Không xác định được tên địa điểm. Vui lòng nhập địa chỉ thủ công.", "warning");
         } catch (err) {
           console.warn("Lỗi dịch ngược địa chỉ:", err);
-          setForm((prev) => ({
-            ...prev,
-            location: `Tọa độ GPS (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`,
-          }));
+          setForm((prev) => ({ ...prev, location: "" }));
+          showToast("Không lấy được địa chỉ. Vui lòng nhập thủ công.", "warning");
         } finally {
           setLocating(false);
         }
@@ -159,9 +204,9 @@ export default function FarmsPage() {
         }
       },
       {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 30000,
+        enableHighAccuracy: false,
+        timeout: 5000,
+        maximumAge: 60000,
       }
     );
   };
@@ -180,9 +225,11 @@ export default function FarmsPage() {
     setEditingFarm(farm);
     const stored = getStoredFarmImages();
     const currentImg = stored[farm.id] || stored[farm.name] || "";
+    // Làm sạch location cũ dạng "Tọa độ GPS (x,y)" hoặc "Tên (xã), Tỉnh" → chuyển thành "Xã Tên, Tỉnh"
+    const fixedLocation = normalizeLocation(farm.location || "");
     setForm({
       name: farm.name,
-      location: farm.location || "",
+      location: fixedLocation,
       totalArea: String(farm.totalArea),
       unit: "ha",
       image: currentImg,
@@ -357,9 +404,9 @@ export default function FarmsPage() {
 
         {/* ================= HERO BANNER ================= */}
         <PageHeader
-          badge={{ icon: IconWarehouse, label: "QUẢN LÝ NÔNG HỘ & TRANG TRẠI" }}
-          title="Danh Sách Nông Hộ & Lô Đất Canh Tác"
-          description="Khai báo các trang trại, phân chia từng lô/vườn chuyên canh (Cà phê, Sầu riêng, Mắc ca) để chuẩn bị ghi nhật ký công việc, quản lý vật tư và theo dõi hiệu quả kinh tế theo vụ mùa."
+          badge={{ icon: IconWarehouse, label: "NÔNG HỘ & LÔ ĐẤT" }}
+          title="Danh Sách Nông Hộ"
+          description="Thêm nông hộ, chia lô đất theo từng loại cây trồng để ghi nhật ký, quản lý vật tư và theo dõi hiệu quả từng vụ mùa."
           actions={
             <button className="farms-btn-primary" onClick={handleOpenAdd}>
               <IconPlus size={18} strokeWidth={2.4} />
@@ -478,7 +525,19 @@ export default function FarmsPage() {
                         <h3 className="farm-name">{farm.name}</h3>
                         <p className="farm-location">
                           <IconMapPin size={15} strokeWidth={2} />
-                          <span>{farm.location || "Việt Nam"}</span>
+                          {(() => {
+                            const loc = normalizeLocation(farm.location) || "Việt Nam";
+                            const parts = loc.split(",").map(s => s.trim()).filter(Boolean);
+                            if (parts.length >= 2) {
+                              return (
+                                <>
+                                  <span>{parts.slice(0, -1).join(", ")}</span>
+                                  <span className="farm-location-province">{parts[parts.length - 1]}</span>
+                                </>
+                              );
+                            }
+                            return <span>{loc}</span>;
+                          })()}
                         </p>
                       </div>
                     </div>

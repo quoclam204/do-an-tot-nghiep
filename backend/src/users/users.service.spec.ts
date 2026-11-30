@@ -46,7 +46,6 @@ describe('UsersService (Quản lý người dùng & Xác thực)', () => {
 
     mailService = {
       sendPasswordResetEmail: jest.fn().mockResolvedValue(undefined),
-      sendResetPasswordEmail: jest.fn().mockResolvedValue(undefined),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -263,6 +262,7 @@ describe('UsersService (Quản lý người dùng & Xác thực)', () => {
     });
 
     it('phải khôi phục tài khoản thành công (xóa deletedAt, bật isActive)', async () => {
+      const targetId = 'target-user-id';
       const deletedUser = { id: targetId, email: 'khoi.phuc@dalatagri.vn', deletedAt: new Date() };
       prisma.user.findFirst.mockResolvedValue(deletedUser);
       prisma.user.update.mockResolvedValue({ id: targetId, isActive: true, deletedAt: null });

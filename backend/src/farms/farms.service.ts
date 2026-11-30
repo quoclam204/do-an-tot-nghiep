@@ -8,6 +8,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateFarmDto, UpdateFarmDto } from './dto/farm.dto';
 import { CreatePlotDto, UpdatePlotDto } from './dto/plot.dto';
 
+type FarmRole = 'OWNER' | 'MANAGER' | 'WORKER';
+
 /** Quy đổi đơn vị người dùng nhập (ha hoặc m2) về chuẩn ha trong CSDL */
 function normalizeAreaToHa(value: number, unit?: string): number {
   const num = Number(value);
@@ -89,7 +91,7 @@ export class FarmsService {
         data: {
           farmId: farm.id,
           userId,
-          role: 'OWNER',
+          role: 'OWNER' as FarmRole,
           canEditLog: true,
           canManageInventory: true,
         },
@@ -220,7 +222,7 @@ export class FarmsService {
       data: {
         farmId,
         userId: targetUser.id,
-        role: dto.role || 'WORKER',
+        role: (dto.role as FarmRole) || ('WORKER' as FarmRole),
         canEditLog: dto.canEditLog ?? true,
         canManageInventory: dto.canManageInventory ?? true,
       },

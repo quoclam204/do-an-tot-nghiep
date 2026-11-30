@@ -61,8 +61,10 @@ describe('CatalogService (Nhật Ký Canh Tác, Hạch Toán Chi Phí & Tồn Kh
     it('phải tính toán chính xác: Tổng chi phí = Nhân công thuê + Chi phí khác + Vật tư tiêu hao', async () => {
       prisma.cropCycle.findFirst.mockResolvedValue(mockSeason);
 
+      const MAT_UUID = '11111111-1111-4111-8111-111111111111';
+
       const mockMaterial = {
-        id: 'mat-1',
+        id: MAT_UUID,
         name: 'Phân NPK 16-16-8',
         defaultPrice: 18000,
       };
@@ -71,7 +73,7 @@ describe('CatalogService (Nhật Ký Canh Tác, Hạch Toán Chi Phí & Tồn Kh
       const mockInventory = {
         id: 'inv-1',
         farmId: 'farm-1',
-        materialId: 'mat-1',
+        materialId: MAT_UUID,
         quantity: 100, // Tồn 100kg
         totalCost: 1800000, // 18.000 đ/kg
       };
@@ -88,7 +90,7 @@ describe('CatalogService (Nhật Ký Canh Tác, Hạch Toán Chi Phí & Tồn Kh
         otherCosts: 50000,       // Chi phí khác = 50.000 đ
         materials: [
           {
-            materialId: 'mat-1',
+            materialId: MAT_UUID,
             quantityUsed: 40,    // Dùng 40kg -> 40 * 18.000 = 720.000 đ
           },
         ],
@@ -168,7 +170,7 @@ describe('CatalogService (Nhật Ký Canh Tác, Hạch Toán Chi Phí & Tồn Kh
           plot: { farmId: 'farm-1' },
         },
         materials: [
-          { materialId: 'mat-1', quantityUsed: 30 }, // Đã dùng 30kg
+          { materialId: '11111111-1111-4111-8111-111111111111', quantityUsed: 30 }, // Đã dùng 30kg
         ],
       };
 
@@ -177,7 +179,7 @@ describe('CatalogService (Nhật Ký Canh Tác, Hạch Toán Chi Phí & Tồn Kh
       const currentInventory = {
         id: 'inv-1',
         farmId: 'farm-1',
-        materialId: 'mat-1',
+        materialId: '11111111-1111-4111-8111-111111111111',
         quantity: 50, // Hiện đang còn 50kg
         totalCost: 900000,
         material: { defaultPrice: 18000 },

@@ -6,7 +6,7 @@ export class CreatePlotDto {
   name: string;
 
   @IsNumber({}, { message: 'Diện tích phải là số' })
-  @Min(0, { message: 'Diện tích phải lớn hơn hoặc bằng 0' })
+  @Min(0.0001, { message: 'Diện tích lô đất phải lớn hơn 0' })
   area: number;
 
   @IsOptional()
@@ -21,7 +21,7 @@ export class UpdatePlotDto {
 
   @IsOptional()
   @IsNumber()
-  @Min(0)
+  @Min(0.0001, { message: 'Diện tích lô đất phải lớn hơn 0' })
   area?: number;
 
   @IsOptional()

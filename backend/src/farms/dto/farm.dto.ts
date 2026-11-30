@@ -10,7 +10,7 @@ export class CreateFarmDto {
   location: string;
 
   @IsNumber({}, { message: 'Diện tích phải là số' })
-  @Min(0, { message: 'Diện tích phải lớn hơn 0' })
+  @Min(0.0001, { message: 'Diện tích phải lớn hơn 0' })
   totalArea: number;
 
   @IsOptional()
@@ -29,7 +29,7 @@ export class UpdateFarmDto {
 
   @IsOptional()
   @IsNumber()
-  @Min(0)
+  @Min(0.0001, { message: 'Diện tích phải lớn hơn 0' })
   totalArea?: number;
 
   @IsOptional()

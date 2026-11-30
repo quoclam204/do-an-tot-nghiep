@@ -13,6 +13,12 @@ enum UserRole {
   WORKER
 }
 
+enum FarmRole {
+  OWNER
+  MANAGER
+  WORKER
+}
+
 model User {
   id                   String    @id @default(uuid()) @db.Uuid
   email                String    @unique
@@ -45,7 +51,7 @@ model FarmMember {
   id                  String   @id @default(uuid()) @db.Uuid
   farmId              String   @db.Uuid
   userId              String   @db.Uuid
-  role                String   @default("WORKER") // OWNER, MANAGER, WORKER
+  role                FarmRole @default(WORKER)
   canEditLog          Boolean  @default(true)
   canManageInventory  Boolean  @default(true)
   joinedAt            DateTime @default(now())

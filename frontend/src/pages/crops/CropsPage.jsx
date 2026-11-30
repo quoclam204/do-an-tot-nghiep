@@ -762,9 +762,9 @@ export default function CropsPage() {
 
         {/* ================= HERO & HEADER BANNER ================= */}
         <PageHeader
-          badge={{ icon: IconLeaf, label: 'ỨNG DỤNG QUẢN LÝ NÔNG NGHIỆP THÔNG MINH' }}
-          title="Quản Lý Cây Trồng & Chu Kỳ Sinh Trưởng"
-          description="Số hóa quy trình phát triển, đặc tính canh tác (mật độ, sâu bệnh, thu hoạch) và theo dõi từng giai đoạn sinh trưởng của từng loại cây trồng (Cà phê, Sầu riêng, Mắc ca, Bơ, Hồ tiêu, Cây ăn trái...) phục vụ cho nông hộ ở mọi vùng miền."
+          badge={{ icon: IconLeaf, label: 'CÂY TRỒNG & SINH TRƯỞNG' }}
+          title="Danh Sách Cây Trồng"
+          description="Quản lý thông tin và các giai đoạn sinh trưởng của từng loại cây để hỗ trợ canh tác và theo dõi vụ mùa."
           actions={
             <div className="crops-hero-actions-box">
               <button className="crops-btn-primary" onClick={() => handleOpenForm()}>

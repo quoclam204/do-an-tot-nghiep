@@ -15,12 +15,14 @@ describe('AuthService (Xác thực & Bảo mật)', () => {
       verifyCredentials: jest.fn(),
       createSession: jest.fn(),
       findByEmail: jest.fn(),
-      setResetPasswordToken: jest.fn(),
-      resetPasswordByToken: jest.fn(),
+      saveResetToken: jest.fn(),
+      findByResetToken: jest.fn(),
+      hashPassword: jest.fn(),
+      resetPassword: jest.fn(),
     };
 
     mailService = {
-      sendResetPasswordEmail: jest.fn(),
+      sendPasswordResetEmail: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -111,14 +113,14 @@ describe('AuthService (Xác thực & Bảo mật)', () => {
     it('phải tạo mã reset token và gửi email nếu email tồn tại', async () => {
       const mockUser = { id: 'user-1', email: 'farmer@dalatagri.vn', fullName: 'Bác Nông Dân' };
       usersService.findByEmail!.mockResolvedValue(mockUser);
-      usersService.setResetPasswordToken!.mockResolvedValue(true);
-      mailService.sendResetPasswordEmail!.mockResolvedValue(true);
+      usersService.saveResetToken!.mockResolvedValue(true);
+      mailService.sendPasswordResetEmail!.mockResolvedValue(true);
 
       const result = await authService.forgotPassword({ email: 'farmer@dalatagri.vn' });
 
       expect(usersService.findByEmail).toHaveBeenCalledWith('farmer@dalatagri.vn');
-      expect(usersService.setResetPasswordToken).toHaveBeenCalled();
-      expect(mailService.sendResetPasswordEmail).toHaveBeenCalled();
+      expect(usersService.saveResetToken).toHaveBeenCalled();
+      expect(mailService.sendPasswordResetEmail).toHaveBeenCalled();
       expect(result.message).toContain('chúng tôi đã gửi link đặt lại mật khẩu');
     });
 
@@ -128,7 +130,7 @@ describe('AuthService (Xác thực & Bảo mật)', () => {
       const result = await authService.forgotPassword({ email: 'nonexistent@dalatagri.vn' });
 
       expect(usersService.findByEmail).toHaveBeenCalledWith('nonexistent@dalatagri.vn');
-      expect(mailService.sendResetPasswordEmail).not.toHaveBeenCalled();
+      expect(mailService.sendPasswordResetEmail).not.toHaveBeenCalled();
       expect(result.message).toContain('chúng tôi đã gửi link đặt lại mật khẩu');
     });
   });
